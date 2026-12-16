@@ -1,0 +1,9 @@
+{
+  "name": "scenario-01-guarded-release",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@launchdarkly/node-server-sdk": "^9.0.0",
+    "dotenv": "^16.4.0"
+  }
+}

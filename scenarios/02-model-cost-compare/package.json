@@ -1,0 +1,11 @@
+{
+  "name": "scenario-02-model-cost-compare",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@launchdarkly/ai-node": "latest",
+    "@launchdarkly/ai-openai-messages": "latest",
+    "@launchdarkly/ai-claude-messages": "latest",
+    "dotenv": "^16.4.0"
+  }
+}

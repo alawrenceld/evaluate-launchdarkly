@@ -1,0 +1,7 @@
+node_modules/
+.env
+.ld-state.json
+runs/*.json
+runs/*.ndjson
+EVALUATION-REPORT.md
+.DS_Store

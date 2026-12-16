@@ -1,0 +1,83 @@
+{
+  "name": "evaluate-launchdarkly",
+  "version": "0.1.0",
+  "description": "Agent-runnable evaluation of LaunchDarkly: account setup, SDK wiring, value-point scenarios, and an evidence-backed report.",
+  "audience": "ai-agents",
+  "entrypoints": {
+    "agent_manual": "AGENTS.md",
+    "human_readme": "README.md",
+    "llm_index": "llms.txt"
+  },
+  "phases": [
+    { "id": 0, "name": "prereqs", "runbook": "docs/00-mission.md", "verify": "node scripts/check-prereqs.mjs" },
+    { "id": 1, "name": "account", "runbook": "docs/01-account-setup.md", "human_required": true },
+    { "id": 2, "name": "tooling", "runbook": "docs/02-tooling.md" },
+    { "id": 3, "name": "bootstrap", "runbook": "docs/03-bootstrap.md", "run": "node scripts/bootstrap.mjs" },
+    { "id": 4, "name": "wire-apps", "runbook": ["apps/togglestore/README.md", "apps/support-agent/README.md"] },
+    { "id": 5, "name": "scenarios", "runbook": "docs/04-scenarios.md" },
+    { "id": 6, "name": "report", "runbook": "docs/05-report.md", "run": "node report/generate.mjs" }
+  ],
+  "scenarios": [
+    {
+      "id": "01-guarded-release",
+      "title": "Guarded release and automatic rollback",
+      "value_point": "release-safety",
+      "runbook": "scenarios/01-guarded-release/README.md",
+      "simulator": "scenarios/01-guarded-release/simulate.mjs",
+      "artifact": "runs/01-guarded-release.json",
+      "requires": ["LD_API_TOKEN", "LD_SDK_KEY"]
+    },
+    {
+      "id": "02-model-cost-compare",
+      "title": "AgentControl model cost/quality comparison",
+      "value_point": "runtime-ai-control",
+      "runbook": "scenarios/02-model-cost-compare/README.md",
+      "simulator": "scenarios/02-model-cost-compare/simulate.mjs",
+      "artifact": "runs/02-model-cost-compare.json",
+      "requires": ["LD_API_TOKEN", "LD_SDK_KEY", "OPENAI_API_KEY|ANTHROPIC_API_KEY"]
+    },
+    {
+      "id": "03-judge-escalation",
+      "title": "Judge scoring with same-turn model escalation",
+      "value_point": "quality-enforcement",
+      "runbook": "scenarios/03-judge-escalation/README.md",
+      "simulator": "scenarios/03-judge-escalation/run.mjs",
+      "artifact": "runs/03-judge-escalation.json",
+      "requires": ["LD_API_TOKEN", "LD_SDK_KEY", "OPENAI_API_KEY|ANTHROPIC_API_KEY"]
+    },
+    {
+      "id": "04-full-evaluation",
+      "title": "Full evaluation and report",
+      "value_point": "all",
+      "runbook": "scenarios/04-full-evaluation/README.md",
+      "artifact": "EVALUATION-REPORT.md"
+    }
+  ],
+  "external": {
+    "docs_llms_index": "https://launchdarkly.com/docs/llms.txt",
+    "docs_llms_full": "https://launchdarkly.com/docs/llms-full.txt",
+    "docs_search_endpoint": "https://launchdarkly.com/docs/.well-known/search?q={query}",
+    "signup": "https://app.launchdarkly.com/signup",
+    "mcp_hosted_installer": "https://mcp.launchdarkly.com/mcp",
+    "mcp_docs": "https://launchdarkly.com/docs/home/getting-started/mcp.md",
+    "mcp_local_repo": "https://github.com/launchdarkly/mcp-server",
+    "agent_skills_repo": "https://github.com/launchdarkly/ai-tooling",
+    "agent_skills_install": "npx skills add launchdarkly/ai-tooling",
+    "agentcontrol_quickstart": "https://launchdarkly.com/docs/home/agentcontrol/quickstart.md",
+    "agentcontrol_install_prompt": "https://launchdarkly.com/docs/home/agentcontrol/agentcontrol-prompt.md",
+    "guarded_rollouts": "https://launchdarkly.com/docs/home/releases/guarded-rollouts.md",
+    "judges": "https://launchdarkly.com/docs/home/agentcontrol/judges.md",
+    "node_ai_sdk": "https://launchdarkly.com/docs/sdk/ai/node-js.md",
+    "node_ai_sdk_examples": "https://github.com/launchdarkly/js-ai-sdk/tree/main/examples",
+    "cookbooks": "https://github.com/launchdarkly-labs/agentcontrol-cookbooks",
+    "sample_apps": "https://github.com/orgs/launchdarkly-labs/repositories?q=ld-sample-app",
+    "rest_api": "https://launchdarkly.com/docs/api"
+  },
+  "env": {
+    "LD_API_TOKEN": "REST API access token (human creates in Organization settings > Authorization)",
+    "LD_SDK_KEY": "Server-side SDK key for the evaluation project/environment (bootstrap fills this)",
+    "LD_PROJECT_KEY": "Evaluation project key, default agent-eval",
+    "OPENAI_API_KEY": "Optional; enables OpenAI-backed AI scenarios",
+    "ANTHROPIC_API_KEY": "Optional; enables Anthropic-backed AI scenarios"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "support-agent",
+  "private": true,
+  "type": "module",
+  "description": "CLI support agent with hardcoded model+prompt. Migrating it to AgentControl is the exercise.",
+  "scripts": {
+    "start": "node agent.mjs"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.0"
+  }
+}

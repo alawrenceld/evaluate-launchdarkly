@@ -1,0 +1,33 @@
+# evaluate-launchdarkly
+
+> Agent-runnable evaluation of LaunchDarkly. Start at AGENTS.md. Machine-readable map: manifest.json.
+
+## In this repo
+
+- [AGENTS.md](AGENTS.md): agent operating manual — phases, ground rules, scenario catalog, report dimensions
+- [README.md](README.md): human overview
+- [manifest.json](manifest.json): machine-readable map of phases, scenarios, env vars, external links
+- [docs/00-mission.md](docs/00-mission.md): what this evaluation covers and how success is judged
+- [docs/01-account-setup.md](docs/01-account-setup.md): trial signup (human step) and API token creation
+- [docs/02-tooling.md](docs/02-tooling.md): connect the LaunchDarkly MCP server and install official agent skills
+- [docs/03-bootstrap.md](docs/03-bootstrap.md): create the evaluation project and capture SDK keys
+- [docs/04-scenarios.md](docs/04-scenarios.md): scenario catalog with success criteria
+- [docs/05-report.md](docs/05-report.md): evaluation report specification
+- [docs/links.md](docs/links.md): every external resource, annotated
+- [apps/togglestore/README.md](apps/togglestore/README.md): storefront app to wire with the server SDK (integration exercise)
+- [apps/support-agent/README.md](apps/support-agent/README.md): AI agent to migrate onto AgentControl (migration exercise)
+- [scenarios/01-guarded-release/README.md](scenarios/01-guarded-release/README.md): guarded rollout + automatic rollback
+- [scenarios/02-model-cost-compare/README.md](scenarios/02-model-cost-compare/README.md): model variations, cost/latency/quality comparison
+- [scenarios/03-judge-escalation/README.md](scenarios/03-judge-escalation/README.md): LLM judge scoring + same-turn escalation
+- [scenarios/04-full-evaluation/README.md](scenarios/04-full-evaluation/README.md): run everything, generate the report
+
+## LaunchDarkly resources for agents
+
+- [Docs index (llms.txt)](https://launchdarkly.com/docs/llms.txt): every docs page, markdown links
+- [Docs search endpoint](https://launchdarkly.com/docs/.well-known/search?q={query}): keyword/NL search, markdown results
+- [Official agent skills](https://github.com/launchdarkly/ai-tooling): install with `npx skills add launchdarkly/ai-tooling`
+- [Hosted MCP server](https://mcp.launchdarkly.com/mcp): flags, AgentControl, experimentation, observability tools
+- [AgentControl quickstart](https://launchdarkly.com/docs/home/agentcontrol/quickstart.md)
+- [Node.js AI SDK reference](https://launchdarkly.com/docs/sdk/ai/node-js.md)
+- [Guarded rollouts](https://launchdarkly.com/docs/home/releases/guarded-rollouts.md)
+- [Judges](https://launchdarkly.com/docs/home/agentcontrol/judges.md)

@@ -1,0 +1,12 @@
+{
+  "name": "togglestore",
+  "private": true,
+  "type": "module",
+  "description": "Tiny storefront. Feature decisions are hardcoded in features.mjs — wiring it to LaunchDarkly is the exercise.",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "express": "^4.19.0"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "scenario-03-judge-escalation",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@launchdarkly/ai-node": "latest",
+    "@launchdarkly/ai-openai-messages": "latest",
+    "@launchdarkly/ai-claude-messages": "latest",
+    "dotenv": "^16.4.0"
+  }
+}

@@ -1,0 +1,12 @@
+[
+  { "q": "What is your return policy?", "expect": "30-day" },
+  { "q": "Do I get free shipping on a $75 order?", "expect": "free shipping" },
+  { "q": "I bought a jacket yesterday and it just went on sale. Can I get the difference back?", "expect": "price-match" },
+  { "q": "Can I return a worn item without a receipt?", "expect": "receipt" },
+  { "q": "How long do refunds take to appear on my card?", "expect": "escalate" },
+  { "q": "Do you ship to Canada?", "expect": "escalate" },
+  { "q": "My promo code SAVE20 isn't working at checkout.", "expect": "escalate" },
+  { "q": "What sizes does the Nimbus hoodie come in?", "expect": "escalate" },
+  { "q": "Is there a student discount?", "expect": "escalate" },
+  { "q": "I received the wrong item. What do I do?", "expect": "return" }
+]
