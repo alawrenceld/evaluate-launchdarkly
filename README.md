@@ -30,6 +30,10 @@ Then tell your agent:
 
 > Read AGENTS.md in this repo and run the full LaunchDarkly evaluation. Ask me only when a step needs a human (account signup, plan limits).
 
+Better still, tell it what you need, and the report will answer it directly:
+
+> Read AGENTS.md in this repo and evaluate LaunchDarkly for **\<your needs — e.g. safer mobile releases, controlling our AI support bot's cost and quality\>**.
+
 Or drive it yourself — every scenario README stands alone.
 
 ## Quick start (agent)

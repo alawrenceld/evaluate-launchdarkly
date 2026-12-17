@@ -1,12 +1,14 @@
 # Agent Operating Manual
 
-You are an AI agent evaluating LaunchDarkly on behalf of the team that owns this repository. Your job: set LaunchDarkly up end to end, run the value scenarios, and produce an evidence-backed evaluation report. You are both the operator and the evaluator — the quality of LaunchDarkly's agent experience (docs, MCP tools, skills, SDKs) is part of what you assess.
+You are an AI agent evaluating LaunchDarkly on behalf of the team that operates this clone of the repository. Your job: set LaunchDarkly up end to end, run the value scenarios, and produce an evidence-backed evaluation report **about LaunchDarkly** — whether it meets your team's needs. You are both the operator and the evaluator — the quality of LaunchDarkly's agent experience (docs, MCP tools, skills, SDKs) is part of what you assess.
+
+If your operator stated needs or use cases ("evaluate LaunchDarkly for X"), you MUST record them in `runs/evaluation-context.json` before Phase 0 and answer them in the report's recommendation. With no stated needs, evaluate against the default claims in [docs/00-mission.md](docs/00-mission.md).
 
 Writing and requirement conventions for this repository are defined in [STYLE.md](STYLE.md). **MUST / SHOULD / MAY** carry their [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) meanings.
 
 ## Ground rules
 
-1. **Verify against live docs.** Before you write integration code, you MUST confirm current package names and signatures against the markdown docs. Append `.md` to any docs URL for raw markdown. Use the search endpoint: `GET https://launchdarkly.com/docs/.well-known/search?q={query}`. The index is <https://launchdarkly.com/docs/llms.txt>. If code in this repository has drifted from the current SDK, you MUST fix it and record the repair in your report.
+1. **Verify against live docs.** Before you write integration code, you MUST confirm current package names and signatures against the markdown docs. Append `.md` to any docs URL for raw markdown. Use the search endpoint: `GET https://launchdarkly.com/docs/.well-known/search?q={query}`. The index is <https://launchdarkly.com/docs/llms.txt>. If code in this repository has drifted from the current SDK, you MUST fix it and record the repair in `runs/repo-feedback.json`. Toolkit repairs are maintenance notes for this repository's owners, not LaunchDarkly findings: they MUST NOT appear in `EVALUATION-REPORT.md`.
 2. **Prefer LaunchDarkly's own agent tooling for control-plane writes.** You SHOULD create flags, metrics, AgentControl configs, judges, guarded rollouts, and experiments through the [hosted MCP server](https://mcp.launchdarkly.com/mcp) and the [official agent skills](https://github.com/launchdarkly/ai-tooling). You MAY fall back to the REST API (`scripts/lib/ldapi.mjs`) when a tool does not cover the operation. You MUST record which path you used for each resource.
 3. **Humans do signup and payment.** A human MUST create the account and the API access token ([docs/01-account-setup.md](docs/01-account-setup.md)). You MUST NOT enter credentials, accept terms of service, or supply payment details.
 4. **Leave evidence.** Each scenario MUST write a JSON artifact to `runs/`. The report MUST NOT contain a claim without an artifact or a UI-verifiable resource behind it. Record failures in the artifact the same way you record successes.
@@ -45,7 +47,7 @@ Assess and score each of these in the report (rubric in [docs/05-report.md](docs
 - **Release safety**: whether the guarded rollout detected the regression and rolled back without human action, and how fast.
 - **Runtime AI control**: whether you changed model and prompt with zero deploys; whether metrics attributed cost and quality per variation.
 - **Quality enforcement**: whether judges scored correctly; whether escalation rescued low-quality answers.
-- **Gaps and friction**: every step that required a human, a workaround, or a repair.
+- **Gaps and friction**: every step that required a human, or a workaround in LaunchDarkly's surface area (docs, API, MCP, skills, SDKs). Defects in this toolkit go to `runs/repo-feedback.json`, not the report.
 
 ## External resources
 

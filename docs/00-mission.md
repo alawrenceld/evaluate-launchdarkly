@@ -1,5 +1,13 @@
 # Phase 0 — The mission
 
+## Your operator's needs come first
+
+This toolkit evaluates **LaunchDarkly**, for the team that launched you. Before anything else:
+
+1. If your operator stated needs or use cases (for example "evaluate LaunchDarkly for our mobile release process and our AI support bot"), write them to `runs/evaluation-context.json`: one entry per need, with the scenarios and LaunchDarkly capabilities you expect to answer it.
+2. Map each need to the scenario catalog in [AGENTS.md](../AGENTS.md). A need none of the scenarios covers is still in scope: investigate it through the docs and MCP tools, and report what you find.
+3. The report's recommendation MUST answer the stated needs directly. The claims below are the default scope when no needs were stated, and the evidence vehicle either way.
+
 ## What this evaluation proves (or disproves)
 
 LaunchDarkly's pitch, condensed to testable claims:

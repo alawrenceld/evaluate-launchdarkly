@@ -10,13 +10,48 @@
     "style_guide": "STYLE.md"
   },
   "phases": [
-    { "id": 0, "name": "prereqs", "runbook": "docs/00-mission.md", "verify": "node scripts/check-prereqs.mjs" },
-    { "id": 1, "name": "account", "runbook": "docs/01-account-setup.md", "human_required": true },
-    { "id": 2, "name": "tooling", "runbook": "docs/02-tooling.md" },
-    { "id": 3, "name": "bootstrap", "runbook": "docs/03-bootstrap.md", "run": "node scripts/bootstrap.mjs" },
-    { "id": 4, "name": "wire-apps", "runbook": ["apps/togglestore/README.md", "apps/support-agent/README.md"] },
-    { "id": 5, "name": "scenarios", "runbook": "docs/04-scenarios.md" },
-    { "id": 6, "name": "report", "runbook": "docs/05-report.md", "run": "node report/generate.mjs" }
+    {
+      "id": 0,
+      "name": "prereqs",
+      "runbook": "docs/00-mission.md",
+      "verify": "node scripts/check-prereqs.mjs"
+    },
+    {
+      "id": 1,
+      "name": "account",
+      "runbook": "docs/01-account-setup.md",
+      "human_required": true
+    },
+    {
+      "id": 2,
+      "name": "tooling",
+      "runbook": "docs/02-tooling.md"
+    },
+    {
+      "id": 3,
+      "name": "bootstrap",
+      "runbook": "docs/03-bootstrap.md",
+      "run": "node scripts/bootstrap.mjs"
+    },
+    {
+      "id": 4,
+      "name": "wire-apps",
+      "runbook": [
+        "apps/togglestore/README.md",
+        "apps/support-agent/README.md"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "scenarios",
+      "runbook": "docs/04-scenarios.md"
+    },
+    {
+      "id": 6,
+      "name": "report",
+      "runbook": "docs/05-report.md",
+      "run": "node report/generate.mjs"
+    }
   ],
   "scenarios": [
     {
@@ -26,7 +61,10 @@
       "runbook": "scenarios/01-guarded-release/README.md",
       "simulator": "scenarios/01-guarded-release/simulate.mjs",
       "artifact": "runs/01-guarded-release.json",
-      "requires": ["LD_API_TOKEN", "LD_SDK_KEY"]
+      "requires": [
+        "LD_API_TOKEN",
+        "LD_SDK_KEY"
+      ]
     },
     {
       "id": "02-model-cost-compare",
@@ -35,7 +73,11 @@
       "runbook": "scenarios/02-model-cost-compare/README.md",
       "simulator": "scenarios/02-model-cost-compare/simulate.mjs",
       "artifact": "runs/02-model-cost-compare.json",
-      "requires": ["LD_API_TOKEN", "LD_SDK_KEY", "OPENAI_API_KEY|ANTHROPIC_API_KEY"]
+      "requires": [
+        "LD_API_TOKEN",
+        "LD_SDK_KEY",
+        "OPENAI_API_KEY|ANTHROPIC_API_KEY"
+      ]
     },
     {
       "id": "03-judge-escalation",
@@ -44,7 +86,11 @@
       "runbook": "scenarios/03-judge-escalation/README.md",
       "simulator": "scenarios/03-judge-escalation/run.mjs",
       "artifact": "runs/03-judge-escalation.json",
-      "requires": ["LD_API_TOKEN", "LD_SDK_KEY", "OPENAI_API_KEY|ANTHROPIC_API_KEY"]
+      "requires": [
+        "LD_API_TOKEN",
+        "LD_SDK_KEY",
+        "OPENAI_API_KEY|ANTHROPIC_API_KEY"
+      ]
     },
     {
       "id": "04-full-evaluation",
@@ -80,5 +126,11 @@
     "LD_PROJECT_KEY": "Evaluation project key, default agent-eval",
     "OPENAI_API_KEY": "Optional; enables OpenAI-backed AI scenarios",
     "ANTHROPIC_API_KEY": "Optional; enables Anthropic-backed AI scenarios"
+  },
+  "artifacts": {
+    "evaluation_context": "runs/evaluation-context.json \u2014 the operator's stated needs/use cases, recorded before Phase 0; the report's recommendation answers these",
+    "scenario_runs": "runs/<scenario>.json \u2014 evidence artifact written by every scenario run",
+    "repo_feedback": "runs/repo-feedback.json \u2014 toolkit defects and repairs (maintenance notes for the repo owners; never in the evaluation report)",
+    "report": "EVALUATION-REPORT.md \u2014 the deliverable: an evaluation of LaunchDarkly against the stated needs"
   }
 }

@@ -18,7 +18,7 @@ Each scenario is a self-contained runbook + simulator. Run them in order; 02 and
 ## General rules
 
 - Run against the **test** environment (see [03-bootstrap.md](03-bootstrap.md)).
-- Confirm current SDK APIs against the live docs before and after installing packages; repair drift and log the repair.
+- Confirm current SDK APIs against the live docs before and after installing packages; repair drift and log the repair in `runs/repo-feedback.json` (toolkit maintenance, not a report finding).
 - If a scenario needs a plan-gated feature your trial doesn't have, record the gate as a finding and move on.
 - Timestamps matter: record start/end of each phase in the artifact (the simulators do this for you).
 
