@@ -21,3 +21,32 @@ Each scenario is a self-contained runbook + simulator. Run them in order; 02 and
 - Confirm current SDK APIs against the live docs before and after installing packages; repair drift and log the repair.
 - If a scenario needs a plan-gated feature your trial doesn't have, record the gate as a finding and move on.
 - Timestamps matter: record start/end of each phase in the artifact (the simulators do this for you).
+
+## REST fallback: starting a guarded rollout
+
+Creating a guarded rollout has no public REST documentation; the supported path is the hosted MCP server's `start-guarded-rollout` tool. If you MUST use REST, send a semantic patch (`Content-Type: application/json; domain-model=launchdarkly.semanticpatch`) to `PATCH /api/v2/flags/{projectKey}/{flagKey}` with:
+
+```json
+{
+  "environmentKey": "test",
+  "instructions": [{
+    "kind": "startAutomatedRelease",
+    "releaseKind": "guarded",
+    "targetVariationId": "<variation id to release>",
+    "originalVariationId": "<current variation id>",
+    "randomizationUnit": "user",
+    "stages": [
+      { "allocation": 25000, "durationMillis": 300000 },
+      { "allocation": 50000, "durationMillis": 300000 }
+    ],
+    "metrics": [
+      { "key": "<metric key>", "isGroup": false }
+    ],
+    "metricMonitoringPreferences": {
+      "<metric key>": { "autoRollback": true }
+    }
+  }]
+}
+```
+
+Allocations are thousandths of a percent and MUST NOT exceed 50000 per stage; LaunchDarkly completes the rollout after the last stage passes. This shape was recovered from the open-source MCP server's Go source (`internal/launchdarklyapi/guarded_rollouts.go`); verify it against that repository if the call returns 400.

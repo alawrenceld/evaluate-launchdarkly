@@ -31,8 +31,10 @@ Docs: [Guarded rollouts](https://launchdarkly.com/docs/home/releases/guarded-rol
 
 4. Start the guarded rollout on the default rule, releasing `true`:
    - Monitor both metrics from step 1.
-   - Use progressive stages (for example 10% → 25% → 50% → 100%).
+   - Use progressive stages (for example 10% → 25% → 50%). Each stage's weight MUST NOT exceed 50% (`rolloutWeight` 50000); do not add a 100% stage — LaunchDarkly completes the rollout after the last stage passes.
    - Set the regression action to **roll back automatically**, not notify-only.
+   - Preferred path (verified): the hosted MCP server's `start-guarded-rollout` tool. Its description instructs you to load the `feature-flags/launchdarkly-guarded-rollout` skill with `load-skill` first; the skill documents weights (thousandths), monitoring windows (milliseconds), and the metrics shape. One call starts the rollout; verify with `get-flags` (the fallthrough gains a `rollout` with `experimentAllocation.type: "measuredRollout"`).
+   - REST fallback: a semantic patch with `kind: startAutomatedRelease`, `releaseKind: guarded` (full shape in [docs/04-scenarios.md](../../docs/04-scenarios.md)); this instruction has no public REST documentation.
 
 5. Run the regressing traffic:
 
