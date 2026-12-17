@@ -1,0 +1,30 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node *)",
+      "Bash(npm install*)",
+      "Bash(npm ci *)",
+      "Bash(npm ls*)",
+      "Bash(npx skills *)",
+      "Bash(git status*)",
+      "Bash(git log*)",
+      "Bash(git diff*)",
+      "Edit(apps/**)",
+      "Edit(scenarios/**)",
+      "Edit(scripts/**)",
+      "Edit(report/**)",
+      "Edit(runs/**)",
+      "Edit(EVALUATION-REPORT.md)",
+      "Edit(.ld-state.json)",
+      "WebFetch(domain:launchdarkly.com)",
+      "WebFetch(domain:app.launchdarkly.com)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "WebFetch(domain:api.github.com)",
+      "WebFetch(domain:registry.npmjs.org)",
+      "mcp__launchdarkly"
+    ]
+  },
+  "enabledMcpjsonServers": [
+    "launchdarkly"
+  ]
+}
