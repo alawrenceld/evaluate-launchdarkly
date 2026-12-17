@@ -29,6 +29,7 @@ npx skills add launchdarkly/ai-tooling
 ```
 
 - Repo: <https://github.com/launchdarkly/ai-tooling> (also browsable at [skills.sh](https://www.skills.sh/launchdarkly/ai-tooling))
+- You SHOULD read skills through the MCP server (`get-skills` to search, `load-skill` to read): it serves the current copy. A locally installed copy (`npx skills add` writes to `~/.agents/skills`) MAY be stale: skill content changes upstream without a frontmatter version bump, so you MUST NOT trust an installed copy's tool names or payload shapes without comparing against `load-skill` output or the GitHub main branch. Observed failure mode (2026-12-17): a 6-month-old installed `launchdarkly-guarded-rollout` named MCP tools that no longer exist (`get-flag`, `list-metrics`) and a `regressionThreshold`/`onRegression` payload the live `start-guarded-rollout` tool rejects.
 - The skills this evaluation leans on most:
   - `feature-flags/launchdarkly-flag-create`
   - `feature-flags/launchdarkly-guarded-rollout`
