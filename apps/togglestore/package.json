@@ -7,7 +7,6 @@
     "start": "node server.mjs"
   },
   "dependencies": {
-    "@launchdarkly/node-server-sdk": "^9.7.0",
     "express": "^4.19.0"
   }
 }

@@ -1,5 +1,5 @@
 // Shared helpers for simulators: state file, SDK key resolution, run artifacts.
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, renameSync } from 'node:fs';
 
 const ROOT = new URL('../../', import.meta.url);
 
@@ -22,6 +22,14 @@ export function sdkKey() {
 export function writeArtifact(name, data) {
   mkdirSync(new URL('runs/', ROOT), { recursive: true });
   const path = new URL(`runs/${name}.json`, ROOT);
+  // Evidence is never destroyed: an existing artifact moves to runs/archive/
+  // (ignored by the report generator) before the new one is written.
+  if (existsSync(path)) {
+    mkdirSync(new URL('runs/archive/', ROOT), { recursive: true });
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    renameSync(path, new URL(`runs/archive/${name}.${stamp}.json`, ROOT));
+    console.log(`Previous artifact preserved: runs/archive/${name}.${stamp}.json`);
+  }
   writeFileSync(path, JSON.stringify(data, null, 2));
   console.log(`\nArtifact written: runs/${name}.json`);
   return path;

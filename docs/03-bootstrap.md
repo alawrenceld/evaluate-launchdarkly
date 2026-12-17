@@ -15,6 +15,10 @@ What it does (REST API; idempotent — safe to re-run):
 3. Writes `.ld-state.json` (gitignored) with the project key, environment keys, and SDK keys.
 4. Prints the SDK key to export: simulators read `LD_SDK_KEY` from the environment or fall back to `.ld-state.json` (test environment).
 
+## Before you delete or recreate the project
+
+If you delete and recreate `agent-eval` (for example to exercise creation paths on a reused account), first stop every running app server and simulator from earlier runs: `lsof -ti :3000` finds a ToggleStore instance. A process holding the deleted project's SDK key keeps serving its last-known flags from the stream cache — and keeps the port — which looks exactly like a propagation failure in the new project (observed: a fresh `node server.mjs` crashed `EADDRINUSE` while requests kept hitting the stale instance). Note: project deletion itself is REST-only (`DELETE /api/v2/projects/{key}`); the MCP server has no delete-project tool.
+
 ## Convention: which environment is "production"?
 
 The simulators generate synthetic traffic. Run scenarios against the **test** environment by default so the production environment stays clean for a human-facing demo. The scenario runbooks call this out where it matters (guarded rollouts are per-environment).

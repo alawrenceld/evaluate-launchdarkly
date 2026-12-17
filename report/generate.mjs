@@ -2,7 +2,7 @@
 // Assemble EVALUATION-REPORT.md from TEMPLATE.md + .ld-state.json + runs/*.json + a live
 // inventory of the evaluation project. The generator fills evidence; the agent writes the
 // narrative at every <!-- agent --> marker (see docs/05-report.md).
-import 'dotenv/config';
+import '../scripts/lib/env.mjs';
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { get } from '../scripts/lib/ldapi.mjs';
 import { loadState } from '../scripts/lib/state.mjs';

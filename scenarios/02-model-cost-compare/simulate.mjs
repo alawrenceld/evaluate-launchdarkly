@@ -8,7 +8,7 @@
 // Verified against @launchdarkly/ai-server 1.x (dry run 2026-12-17):
 //   config({ key, handler }) -> { invoke } ; invoke() -> ProviderResponse
 //   { response: string, usage: TokenUsage, trackData: { variationKey, modelName, ... } }
-import 'dotenv/config';
+import '../../scripts/lib/env.mjs';
 import { readFileSync } from 'node:fs';
 import { writeArtifact, sleep, sdkKey } from '../../scripts/lib/state.mjs';
 

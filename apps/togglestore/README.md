@@ -15,6 +15,8 @@ The wiring is left undone on purpose. Finding the docs, installing the SDK, init
 
    ```bash
    cd apps/togglestore && npm install && node server.mjs
+   # EADDRINUSE on port 3000 → an older instance is still running (`lsof -ti :3000`);
+   # stop it first — it may be serving stale flags from a previous project's SDK key.
    ```
 
    ```bash

@@ -13,7 +13,7 @@
 //   config({ key, handler, skipJudges }) ; ProviderResponse { response, usage, trackData, judgeTasks }
 //   runJudge(task, handlers) -> JudgeRunResult { score, trackData } | null
 //   The escalation config must also have the judge attached, so its invoke yields judgeTasks too.
-import 'dotenv/config';
+import '../../scripts/lib/env.mjs';
 import { readFileSync } from 'node:fs';
 import { writeArtifact, sleep, sdkKey } from '../../scripts/lib/state.mjs';
 

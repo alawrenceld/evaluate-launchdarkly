@@ -2,7 +2,7 @@
 // Phase 3: create (or adopt) the evaluation project and capture SDK keys into .ld-state.json.
 // Idempotent. Control-plane resources beyond the project itself are created in the scenarios,
 // via MCP/skills — this script only lays the foundation the simulators need.
-import 'dotenv/config';
+import './lib/env.mjs';
 import { writeFileSync } from 'node:fs';
 import { get, post } from './lib/ldapi.mjs';
 

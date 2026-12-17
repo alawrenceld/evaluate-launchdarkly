@@ -14,7 +14,7 @@ Docs: [Judges](https://launchdarkly.com/docs/home/agentcontrol/judges.md) · [On
 
 ## Steps
 
-1. Enable online evaluations for the `agent-eval` project (project settings; the `agentcontrol/online-evals` skill covers this). Evaluation metrics do not record without it.
+1. No enablement step exists: there is no "enable online evaluations" switch in project settings, and evaluation metrics record as soon as a judge with a nonzero `samplingRate` is attached and scores flow (verified twice, 2026-12-17). Read the `agentcontrol/online-evals` skill for the judge workflow; skip anything it implies about enabling the feature first.
 2. Create a custom judge config `answer-quality` that scores 0–1 on: "Does the response correctly and completely answer the customer's question using ToggleStore's policies (30-day returns with receipt, free shipping over $50, 7-day price match), and offer escalation when it doesn't know?" Use a cheap, reliable model for the judge.
 3. Attach the judge to the `support-answer` config's variations.
 4. Create the escalation config `support-answer-escalation`: one variation, frontier model, the full system prompt from [apps/support-agent/agent.mjs](../../apps/support-agent/agent.mjs).
@@ -40,5 +40,5 @@ Docs: [Judges](https://launchdarkly.com/docs/home/agentcontrol/judges.md) · [On
 ## If it fails
 
 - If no escalations fire: the degraded prompt is not degraded enough. Make step 5 harsher or raise `--threshold`. This is a tuning knob, not a failure.
-- If judge metrics never appear: confirm online evaluations are enabled (step 1) and the SDK version supports them; otherwise record a finding.
+- If judge metrics never appear: confirm the judge is attached to the serving variations with `samplingRate` 1 and that `runJudge` returns non-null (an API-created classifier judge reaches the SDK with empty `messages` and fails silently — give the judge variation an explicit prompt emitting `{score, reasoning}` JSON); otherwise record a finding.
 - Note for the report: this scenario demonstrates the in-turn SDK escalation pattern. LaunchDarkly-side adaptive triggers acting on judge metrics are the fleet-level complement; record them as not exercised unless you test them.

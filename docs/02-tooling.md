@@ -40,6 +40,7 @@ npx skills add launchdarkly/ai-tooling
   - `agentcontrol/online-evals` (judges)
   - `agentcontrol/migrate` (used to wire `apps/support-agent`)
   - `experiments/launchdarkly-experiment-setup`
+- Coverage caveat (verified 2026-12-17): the hosted MCP server's `load-skill` serves the `feature-flags/*`, `metrics/*`, and `release-autopilot/*` skills but **none of the `agentcontrol/*` skills**. Read those from the installed copy (`~/.agents/skills/` after `npx skills add`) or from the GitHub repository, with the staleness check above.
 
 ## 3. Minimal-interaction setup (permission pre-approval)
 

@@ -6,3 +6,4 @@ runs/*.ndjson
 EVALUATION-REPORT.md
 .DS_Store
 .claude/settings.local.json
+runs/archive/

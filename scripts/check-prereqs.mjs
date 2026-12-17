@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Phase 0/1 verification: node version, env vars, API token validity, state file.
-import 'dotenv/config';
+import './lib/env.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { get } from './lib/ldapi.mjs';
 

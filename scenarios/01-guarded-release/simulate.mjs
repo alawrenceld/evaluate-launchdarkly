@@ -10,7 +10,7 @@
 //
 // NOTE (agents): verify the server SDK package/API against
 // https://launchdarkly.com/docs/sdk/server-side/node-js.md before first run; repair drift and log it.
-import 'dotenv/config';
+import '../../scripts/lib/env.mjs';
 import { init } from '@launchdarkly/node-server-sdk';
 import { sdkKey, loadState, writeArtifact, gaussian, sleep } from '../../scripts/lib/state.mjs';
 
