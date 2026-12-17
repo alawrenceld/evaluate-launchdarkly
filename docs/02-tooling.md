@@ -6,9 +6,11 @@ LaunchDarkly ships first-party tooling for agents. Install both pieces; part of 
 
 The hosted server exposes tools for feature management, AgentControl, experimentation, and observability, plus a `guides` toolset that serves skills (`get-skills` / `load-skill`).
 
+This repository ships [`.mcp.json`](../.mcp.json), which declares the hosted server under the name `launchdarkly`. A Claude Code session started **in the repository root** picks it up automatically; the human approves the server and its OAuth once. Other clients: use the guided installer.
+
 - Guided install (per-client instructions): <https://mcp.launchdarkly.com/mcp>
 - Manual configuration docs: <https://launchdarkly.com/docs/home/getting-started/mcp-hosted.md>
-- Claude Code example:
+- Claude Code example (only needed when not using the shipped `.mcp.json`):
 
 ```bash
 claude mcp add --transport http launchdarkly https://mcp.launchdarkly.com/mcp
@@ -39,7 +41,15 @@ npx skills add launchdarkly/ai-tooling
   - `agentcontrol/migrate` (used to wire `apps/support-agent`)
   - `experiments/launchdarkly-experiment-setup`
 
-## 3. Docs access
+## 3. Minimal-interaction setup (permission pre-approval)
+
+The evaluation's goal is minimal human interaction after signup. An agent harness that prompts for every tool call defeats that, so pre-approve the repo's own operations in your harness before the run.
+
+For Claude Code, the repository ships [`.claude/settings.json`](../.claude/settings.json) with a project allowlist covering what the runbooks actually do: `node`/`npm` in the repo, read-only `git`, edits to the repo's own files, fetches of LaunchDarkly docs and the skills repo, and every tool of the `launchdarkly` MCP server from `.mcp.json`. It loads only when the session starts **in the repository root** — `git clone … && cd evaluate-launchdarkly && claude` — not when the repo is opened as a subfolder of another project. Trade-off, stated plainly: `Bash(node *)` and the MCP allowance let the agent run repo code and change the evaluation LaunchDarkly project without per-call prompts. That is the intended operating mode against a trial account and a sandbox project; do not reuse this allowlist in a repository that touches production.
+
+Secrets stay gated: `.env` is not in the allowlist, so reads or edits of it still prompt. Other harnesses: apply the equivalent pre-approval (OpenAI/Codex `approval_policy`, etc.) scoped to the same operations, and record in the report how much human interaction the run actually needed.
+
+## 4. Docs access
 
 You do not need to crawl launchdarkly.com. Use:
 

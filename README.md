@@ -26,6 +26,8 @@ git clone <this-repo> && cd evaluate-launchdarkly
 cp .env.example .env     # add your LaunchDarkly API token (and provider keys for AI scenarios)
 ```
 
+Start your agent **in the repository root**: the repo ships `.mcp.json` (the LaunchDarkly MCP server) and, for Claude Code, a project permission allowlist (`.claude/settings.json`), so after you approve the MCP server once the run needs near-zero clicking. Details and the security trade-off: [docs/02-tooling.md](docs/02-tooling.md).
+
 Then tell your agent:
 
 > Read AGENTS.md in this repo and run the full LaunchDarkly evaluation. Ask me only when a step needs a human (account signup, plan limits).
