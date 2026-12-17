@@ -7,6 +7,8 @@
     "start": "node agent.mjs"
   },
   "dependencies": {
+    "@launchdarkly/ai-node": "^1.0.0",
+    "@launchdarkly/ai-claude-messages": "^1.1.0",
     "dotenv": "^16.4.0"
   }
 }

@@ -1,25 +1,32 @@
-// ⛳️ WIRING EXERCISE — this module is the seam where LaunchDarkly goes.
-//
-// Today: hardcoded constants. Changing a feature means editing this file and redeploying.
-// Your task (see README.md): replace these with live LaunchDarkly evaluations so a flag
-// flip in the LD UI changes behavior with zero deploys.
-//
-// Expected shape after wiring (per-request):
-//   getFeatures(userKey) -> { checkoutVersion: 'v1' | 'v2', banner: 'none' | 'holiday' | 'clearance' }
-//
-// Flags to evaluate (create them in the agent-eval project first):
-//   release-new-checkout (boolean)  -> checkoutVersion = on ? 'v2' : 'v1'
-//   store-banner (string)           -> banner
+// Wired to LaunchDarkly (dry run, 2026-12-17). Original exercise stub: see git history.
+// Flags: release-new-checkout (boolean) -> checkoutVersion; store-banner (string) -> banner.
+import { init } from '@launchdarkly/node-server-sdk';
+import { sdkKey } from '../../scripts/lib/state.mjs';
 
-const HARDCODED = {
-  checkoutVersion: 'v1',
-  banner: 'none',
-};
+let clientPromise;
 
-export async function getFeatures(_userKey) {
-  return HARDCODED;
+function getClient() {
+  if (!clientPromise) {
+    const ld = init(sdkKey());
+    clientPromise = ld.waitForInitialization({ timeout: 10 }).then(() => ld);
+  }
+  return clientPromise;
+}
+
+export async function getFeatures(userKey) {
+  const ld = await getClient();
+  const context = { kind: 'user', key: userKey || 'anonymous' };
+  const [useV2, banner] = await Promise.all([
+    ld.variation('release-new-checkout', context, false),
+    ld.variation('store-banner', context, 'none'),
+  ]);
+  return { checkoutVersion: useV2 ? 'v2' : 'v1', banner };
 }
 
 export async function closeFeatures() {
-  // After wiring: flush and close the LaunchDarkly client here.
+  if (clientPromise) {
+    const ld = await clientPromise;
+    await ld.flush();
+    ld.close();
+  }
 }

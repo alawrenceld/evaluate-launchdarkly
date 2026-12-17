@@ -3,9 +3,10 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@launchdarkly/ai-claude-messages": "latest",
     "@launchdarkly/ai-node": "latest",
     "@launchdarkly/ai-openai-messages": "latest",
-    "@launchdarkly/ai-claude-messages": "latest",
+    "@launchdarkly/ai-server": "^1.2.0",
     "dotenv": "^16.4.0"
   }
 }

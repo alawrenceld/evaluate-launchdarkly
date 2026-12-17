@@ -3,19 +3,24 @@
 //
 // Flow per turn:
 //   1. invoke `support-answer` with skipJudges:true  -> answer + judgeTasks
-//   2. runJudge(task, handlers) inline              -> score (also tracked to LD)
+//   2. runJudge(task, handlers) inline               -> score (tracked to LD)
 //   3. score < threshold ? invoke `support-answer-escalation` and use that answer
 //   4. track `judge-escalation` event so escalation rate is chartable in LD
 //
 // Usage: node run.mjs [--turns 30] [--threshold 0.7]
 //
-// NOTE (agents): built against the documented Node AI SDK judge API
-// (https://launchdarkly.com/docs/sdk/ai/node-js.md#run-judges-asynchronously).
-// If signatures drifted, repair and log the repair in your report.
+// Verified against @launchdarkly/ai-server 1.x (dry run 2026-12-17):
+//   config({ key, handler, skipJudges }) ; ProviderResponse { response, usage, trackData, judgeTasks }
+//   runJudge(task, handlers) -> JudgeRunResult { score, trackData } | null
+//   The escalation config must also have the judge attached, so its invoke yields judgeTasks too.
 import 'dotenv/config';
 import { readFileSync } from 'node:fs';
-import { config, runJudge, getClient } from '@launchdarkly/ai-node';
-import { writeArtifact, sleep } from '../../scripts/lib/state.mjs';
+import { writeArtifact, sleep, sdkKey } from '../../scripts/lib/state.mjs';
+
+process.env.LD_SDK_KEY ||= sdkKey();
+
+const { config, runJudge, getClient, shutdown } = await import('@launchdarkly/ai-node');
+const { createClaudeMessagesHandler } = await import('@launchdarkly/ai-claude-messages');
 
 const PRIMARY = getArg('--config') ?? 'support-answer';
 const ESCALATION = getArg('--escalation-config') ?? 'support-answer-escalation';
@@ -23,16 +28,11 @@ const THRESHOLD = Number(getArg('--threshold') ?? 0.7);
 const turns = Number(getArg('--turns') ?? 30);
 const questions = JSON.parse(readFileSync(new URL('questions.json', import.meta.url), 'utf8'));
 
-const handlers = [];
+const handlers = [createClaudeMessagesHandler()];
 if (process.env.OPENAI_API_KEY) {
   const { createOpenAIMessagesHandler } = await import('@launchdarkly/ai-openai-messages');
   handlers.push(createOpenAIMessagesHandler());
 }
-if (process.env.ANTHROPIC_API_KEY) {
-  const { createClaudeMessagesHandler } = await import('@launchdarkly/ai-claude-messages');
-  handlers.push(createClaudeMessagesHandler());
-}
-if (!handlers.length) throw new Error('Set OPENAI_API_KEY and/or ANTHROPIC_API_KEY.');
 
 const records = [];
 console.log(`${turns} turns · primary "${PRIMARY}" · escalation "${ESCALATION}" · threshold ${THRESHOLD}`);
@@ -44,41 +44,25 @@ for (let i = 0; i < turns; i++) {
   const t0 = Date.now();
   try {
     // 1. Primary answer, judges deferred to us.
-    const { invoke } = config({ key: PRIMARY, handlers, skipJudges: true });
-    const { response, judgeTasks } = await invoke(question, context);
-    rec.primaryAnswer = textOf(response);
+    const { invoke } = config({ key: PRIMARY, handler: handlers, skipJudges: true });
+    const result = await invoke(question, context);
+    rec.primaryAnswer = String(result.response).slice(0, 400);
     rec.primaryLatencyMs = Date.now() - t0;
-    rec.primaryVariation = response?.config?.variationKey ?? 'unknown';
+    rec.primaryVariation = result.trackData?.variationKey ?? 'unknown';
 
-    // 2. Run attached judges inline (tracks evaluation metrics to LD as a side effect).
-    const scores = [];
-    for (const task of judgeTasks ?? []) {
-      const result = await runJudge(task, handlers);
-      if (result) {
-        scores.push(result.score);
-        if (task.evaluationMetricKey) {
-          getClient().track(task.evaluationMetricKey, context, result.trackData, result.score);
-        }
-      }
-    }
-    rec.judgeScore = scores.length ? +(scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(3) : null;
-    if (!scores.length) rec.note = 'no judge attached or judge returned nothing — check scenario step 2/3';
+    // 2. Run attached judges inline (runJudge tracks the evaluation metric itself via task metadata).
+    rec.judgeScore = await judgeScore(result, context);
+    if (rec.judgeScore === null) rec.note = 'no judge attached or judge returned nothing — check scenario steps 2-3';
 
     // 3. Escalate if below the quality floor.
     if (rec.judgeScore !== null && rec.judgeScore < THRESHOLD) {
       const tEsc = Date.now();
-      const esc = config({ key: ESCALATION, handlers, skipJudges: true });
-      const { response: escResponse, judgeTasks: escTasks } = await esc.invoke(question, context);
+      const esc = config({ key: ESCALATION, handler: handlers, skipJudges: true });
+      const escResult = await esc.invoke(question, context);
       rec.escalated = true;
       rec.escalationLatencyMs = Date.now() - tEsc;
-      rec.finalAnswer = textOf(escResponse);
-      // Re-judge the escalated answer with the same judge(s) for the before/after comparison.
-      const rescores = [];
-      for (const task of escTasks ?? []) {
-        const r = await runJudge(task, handlers);
-        if (r) rescores.push(r.score);
-      }
-      rec.escalatedScore = rescores.length ? +(rescores.reduce((a, b) => a + b, 0) / rescores.length).toFixed(3) : null;
+      rec.finalAnswer = String(escResult.response).slice(0, 400);
+      rec.escalatedScore = await judgeScore(escResult, context); // re-judge the rescue
       getClient().track('judge-escalation', context, { from: PRIMARY, to: ESCALATION, score: rec.judgeScore });
     } else {
       rec.escalated = false;
@@ -88,9 +72,23 @@ for (let i = 0; i < turns; i++) {
     rec.error = String(e.message).slice(0, 300);
   }
   records.push(rec);
-  const tag = rec.error ? '💥' : rec.escalated ? `⬆️ ${rec.judgeScore}→${rec.escalatedScore}` : `✓ ${rec.judgeScore}`;
+  const tag = rec.error ? '💥 ' + rec.error.slice(0, 50) : rec.escalated ? `⬆️ ${rec.judgeScore}→${rec.escalatedScore}` : `✓ ${rec.judgeScore}`;
   console.log(`  ${i + 1}/${turns} ${tag}`);
-  await sleep(500);
+  await sleep(300);
+}
+
+async function judgeScore(providerResponse, context) {
+  const scores = [];
+  for (const task of providerResponse.judgeTasks ?? []) {
+    const r = await runJudge(task, handlers);
+    if (r && typeof r.score === 'number') {
+      scores.push(r.score);
+      if (task.evaluationMetricKey) {
+        getClient().track(task.evaluationMetricKey, context, r.trackData, r.score);
+      }
+    }
+  }
+  return scores.length ? +(scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(3) : null;
 }
 
 const okRecords = records.filter((r) => !r.error && r.judgeScore !== null);
@@ -117,14 +115,7 @@ writeArtifact('03-judge-escalation', {
   detail: records,
 });
 console.log(JSON.stringify(summary, null, 2));
-
-function textOf(response) {
-  if (typeof response?.text === 'string') return response.text;
-  const content = response?.content ?? response?.message?.content;
-  if (typeof content === 'string') return content;
-  if (Array.isArray(content)) return content.map((c) => c.text ?? '').join(' ');
-  return JSON.stringify(response ?? '').slice(0, 500);
-}
+await shutdown();
 
 function mean(arr) {
   const a = arr.filter((x) => typeof x === 'number');
