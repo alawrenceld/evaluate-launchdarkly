@@ -46,6 +46,7 @@ node scripts/bootstrap.mjs       # creates the evaluation project and captures S
 | Path | What it is |
 |---|---|
 | [AGENTS.md](AGENTS.md) | Agent operating manual: phases, rules, success criteria |
+| [STYLE.md](STYLE.md) | Writing standard: RFC 2119 keywords, imperative procedures, exact LD terminology |
 | [manifest.json](manifest.json) | Machine-readable map of docs, scenarios, scripts, external links |
 | [docs/](docs/) | Step-by-step runbooks: account setup, tooling, bootstrap, scenario catalog, report spec |
 | [scripts/](scripts/) | Prereq checks and REST bootstrap (project, environments, SDK keys) |

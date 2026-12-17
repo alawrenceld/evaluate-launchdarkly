@@ -1,21 +1,21 @@
 # Agent Operating Manual
 
-You are an AI agent evaluating LaunchDarkly on behalf of the team that owns this repository. Your job: set LaunchDarkly up end to end, run the value scenarios, and produce an evidence-backed evaluation report. You are both the operator **and** the evaluator — the quality of LaunchDarkly's agent experience (docs, MCP tools, skills, SDKs) is itself part of what you are assessing.
+You are an AI agent evaluating LaunchDarkly on behalf of the team that owns this repository. Your job: set LaunchDarkly up end to end, run the value scenarios, and produce an evidence-backed evaluation report. You are both the operator and the evaluator — the quality of LaunchDarkly's agent experience (docs, MCP tools, skills, SDKs) is part of what you assess.
+
+Writing and requirement conventions for this repository are defined in [STYLE.md](STYLE.md). **MUST / SHOULD / MAY** carry their [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) meanings.
 
 ## Ground rules
 
-1. **Verify against live docs.** LaunchDarkly's SDKs and APIs evolve. Before writing integration code, confirm current package names and signatures against the markdown docs (append `.md` to any docs URL) or the search endpoint:
-   `GET https://launchdarkly.com/docs/.well-known/search?q={query}`
-   The full index is at <https://launchdarkly.com/docs/llms.txt>. If code in this repo has drifted from the current SDK, **fix it and note the repair in your report** — self-healing is expected.
-2. **Use LaunchDarkly's own agent tooling for control-plane writes.** Create flags, metrics, AgentControl configs, judges, guarded rollouts, and experiments through the [hosted MCP server](https://mcp.launchdarkly.com/mcp) and the [official agent skills](https://github.com/launchdarkly/ai-tooling) where possible. Fall back to the REST API (`scripts/lib/ldapi.mjs`) when a tool doesn't cover something. Record which path you used — that comparison belongs in the report.
-3. **Humans do signup and anything involving payment.** Account creation requires a human: ask them to sign up at <https://app.launchdarkly.com/signup> (14-day trial, auto-converts to a free developer tier) and to create an API access token for you. Never enter credentials or accept terms yourself. Details: [docs/01-account-setup.md](docs/01-account-setup.md).
-4. **Leave evidence.** Every scenario writes a JSON artifact to `runs/`. No artifact, no claim: the report generator only credits what has evidence. Capture failures too — a scenario that didn't work as documented is a finding, not an embarrassment.
-5. **Don't fabricate results.** If a guarded rollout didn't roll back, or a judge never fired, say so and investigate. Your report's credibility is the product.
-6. **Stay inside the evaluation project.** All resources go in the LaunchDarkly project created by `scripts/bootstrap.mjs` (default key `agent-eval`). Never touch other projects in the account.
+1. **Verify against live docs.** Before you write integration code, you MUST confirm current package names and signatures against the markdown docs. Append `.md` to any docs URL for raw markdown. Use the search endpoint: `GET https://launchdarkly.com/docs/.well-known/search?q={query}`. The index is <https://launchdarkly.com/docs/llms.txt>. If code in this repository has drifted from the current SDK, you MUST fix it and record the repair in your report.
+2. **Prefer LaunchDarkly's own agent tooling for control-plane writes.** You SHOULD create flags, metrics, AgentControl configs, judges, guarded rollouts, and experiments through the [hosted MCP server](https://mcp.launchdarkly.com/mcp) and the [official agent skills](https://github.com/launchdarkly/ai-tooling). You MAY fall back to the REST API (`scripts/lib/ldapi.mjs`) when a tool does not cover the operation. You MUST record which path you used for each resource.
+3. **Humans do signup and payment.** A human MUST create the account and the API access token ([docs/01-account-setup.md](docs/01-account-setup.md)). You MUST NOT enter credentials, accept terms of service, or supply payment details.
+4. **Leave evidence.** Each scenario MUST write a JSON artifact to `runs/`. The report MUST NOT contain a claim without an artifact or a UI-verifiable resource behind it. Record failures in the artifact the same way you record successes.
+5. **Do not fabricate.** If a guarded rollout did not roll back, or a judge never fired, you MUST report that outcome and investigate. If you cannot explain it, report it as an open question.
+6. **Stay inside the evaluation project.** Create all resources in the LaunchDarkly project from `scripts/bootstrap.mjs` (default key `agent-eval`). You MUST NOT modify any other project in the account.
 
 ## Mission phases
 
-Work through these in order. Each phase has a runbook in `docs/`.
+Work through the phases in order. Each phase has a runbook in `docs/`.
 
 | Phase | Runbook | Done when |
 |---|---|---|
@@ -24,30 +24,32 @@ Work through these in order. Each phase has a runbook in `docs/`.
 | 2. Tooling | [docs/02-tooling.md](docs/02-tooling.md) | MCP server connected, skills installed |
 | 3. Bootstrap | [docs/03-bootstrap.md](docs/03-bootstrap.md) | `.ld-state.json` has project + SDK keys |
 | 4. Wire the apps | [apps/togglestore/README.md](apps/togglestore/README.md), [apps/support-agent/README.md](apps/support-agent/README.md) | Both apps run against live LaunchDarkly |
-| 5. Scenarios | [docs/04-scenarios.md](docs/04-scenarios.md) | Each scenario's success criteria met, artifact in `runs/` |
-| 6. Report | [docs/05-report.md](docs/05-report.md) | `EVALUATION-REPORT.md` generated and reviewed by you |
+| 5. Scenarios | [docs/04-scenarios.md](docs/04-scenarios.md) | Each scenario's success criteria met or a finding written; artifact in `runs/` |
+| 6. Report | [docs/05-report.md](docs/05-report.md) | `EVALUATION-REPORT.md` generated and every `<!-- agent -->` marker filled |
 
 ## Scenario catalog
 
 | # | Scenario | Value point demonstrated | Needs |
 |---|---|---|---|
-| 01 | [Guarded release & rollback](scenarios/01-guarded-release/README.md) | Ship fast without shipping incidents: progressive rollout, metric monitoring, automatic rollback | LD trial (guarded rollouts are included in trials) |
-| 02 | [Model cost/quality comparison](scenarios/02-model-cost-compare/README.md) | Change models/prompts at runtime; measure cost, latency, quality per variation | AgentControl + one or more provider API keys |
-| 03 | [Judge scoring & escalation](scenarios/03-judge-escalation/README.md) | Quality floor in production: LLM-as-judge scores answers, low scores escalate to a stronger model in the same turn | AgentControl + provider key |
-| 04 | [Full evaluation](scenarios/04-full-evaluation/README.md) | Everything above, plus the agent-experience assessment → report | Scenarios 01–03 |
+| 01 | [Guarded release & rollback](scenarios/01-guarded-release/README.md) | Progressive rollout, metric regression detection, automatic rollback | LD trial (includes guarded rollouts) |
+| 02 | [Model cost/quality comparison](scenarios/02-model-cost-compare/README.md) | Runtime model/prompt control; cost, latency, and quality measured per variation | AgentControl + one or more provider API keys |
+| 03 | [Judge scoring & escalation](scenarios/03-judge-escalation/README.md) | LLM-as-judge scores production answers; low scores escalate to a stronger config in the same turn | AgentControl + provider key |
+| 04 | [Full evaluation](scenarios/04-full-evaluation/README.md) | All of the above, plus the agent-experience assessment and the report | Scenarios 01–03 |
 
-## What to evaluate (report dimensions)
+## Report dimensions
 
-Beyond "did the scenario work," assess and score each of these in the report:
+Assess and score each of these in the report (rubric in [docs/05-report.md](docs/05-report.md)):
 
-- **Time-to-first-value**: wall-clock from account creation to first live flag evaluation.
-- **Agent experience**: Were the docs findable and accurate from `llms.txt`? Did MCP tools and skills cover the workflows, or did you fall back to raw REST? What broke?
-- **Release safety**: Did the guarded rollout detect the regression and roll back without human action? How fast?
-- **Runtime AI control**: Could you change model/prompt with zero deploys? Did metrics attribute cost/quality per variation?
-- **Quality enforcement**: Did judges score correctly? Did escalation rescue low-quality answers?
-- **Gaps and friction**: Everything that required a human, a workaround, or a repair.
+- **Time-to-first-value**: wall-clock time from account creation to the first live flag evaluation.
+- **Agent experience**: whether the docs were findable and accurate from `llms.txt`; whether MCP tools and skills covered the workflows; where you fell back to raw REST; what broke.
+- **Release safety**: whether the guarded rollout detected the regression and rolled back without human action, and how fast.
+- **Runtime AI control**: whether you changed model and prompt with zero deploys; whether metrics attributed cost and quality per variation.
+- **Quality enforcement**: whether judges scored correctly; whether escalation rescued low-quality answers.
+- **Gaps and friction**: every step that required a human, a workaround, or a repair.
 
-## External resources (canonical list in [docs/links.md](docs/links.md))
+## External resources
+
+Canonical annotated list: [docs/links.md](docs/links.md). Most used:
 
 - Docs index for agents: <https://launchdarkly.com/docs/llms.txt>
 - AgentControl quickstart: <https://launchdarkly.com/docs/home/agentcontrol/quickstart.md>

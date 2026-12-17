@@ -6,7 +6,8 @@
   "entrypoints": {
     "agent_manual": "AGENTS.md",
     "human_readme": "README.md",
-    "llm_index": "llms.txt"
+    "llm_index": "llms.txt",
+    "style_guide": "STYLE.md"
   },
   "phases": [
     { "id": 0, "name": "prereqs", "runbook": "docs/00-mission.md", "verify": "node scripts/check-prereqs.mjs" },

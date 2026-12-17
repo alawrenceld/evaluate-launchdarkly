@@ -18,7 +18,7 @@ Authentication is via OAuth on first use or an API token, depending on client â€
 
 If you cannot use the hosted server (EU/federal, or no network egress), run the local server: <https://github.com/launchdarkly/mcp-server>.
 
-**Smoke test:** ask the MCP server to list projects. You should see the account from Phase 1.
+**Smoke test:** ask the MCP server to list projects. The result MUST show the account from Phase 1; if it does not, the server is connected to the wrong account or token.
 
 ## 2. Official agent skills
 

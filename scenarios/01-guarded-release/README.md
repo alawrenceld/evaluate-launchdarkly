@@ -1,65 +1,58 @@
 # Scenario 01 — Guarded release & automatic rollback
 
-**Claim under test:** you can ship a regression to production and LaunchDarkly detects it and rolls it back automatically — no human, no incident.
+**Claim under test:** a regression shipped to production is detected and rolled back by LaunchDarkly automatically, with no human action.
 
-**How it works:** checkout v2 (behind `release-new-checkout`) is secretly slower and error-prone. You release it with a *guarded rollout*: traffic ramps progressively while LaunchDarkly runs sequential statistical tests on attached metrics. When the regression becomes significant, LaunchDarkly rolls the flag back on its own. The simulator is the app's "users."
+**Mechanism:** checkout v2, behind the flag `release-new-checkout`, performs worse than v1 (higher latency, higher error rate). You release it with a guarded rollout: traffic ramps progressively while LaunchDarkly runs sequential statistical tests on the attached metrics. When the regression is significant, LaunchDarkly rolls the flag back. The simulator supplies the traffic, and its event quality depends on the variation each context is actually served.
 
-Docs: [Guarded rollouts](https://launchdarkly.com/docs/home/releases/guarded-rollouts.md) · skill: `feature-flags/launchdarkly-guarded-rollout` · metrics skill: `metrics/launchdarkly-metric-create`
+Docs: [Guarded rollouts](https://launchdarkly.com/docs/home/releases/guarded-rollouts.md) · skills: `feature-flags/launchdarkly-guarded-rollout`, `metrics/launchdarkly-metric-create`
+
+## Preconditions
+
+- Phases 0–3 complete (`.ld-state.json` exists).
+- Run every step against the `test` environment of project `agent-eval`.
+- You SHOULD perform steps 1, 2, and 4 through MCP tools or skills; record the path you used.
 
 ## Steps
 
-All control-plane steps via MCP/skills; environment: `test` in project `agent-eval`.
+1. Create the metrics:
 
-### 1. Create the metrics
+   | Key | Kind | Event key | Direction |
+   |---|---|---|---|
+   | `checkout-error-rate` | occurrence (binary conversion) | `checkout-error` | lower is better |
+   | `checkout-latency-ms` | numeric, mean | `checkout-latency` | lower is better |
 
-| Key | Kind | Event key | Direction |
-|---|---|---|---|
-| `checkout-error-rate` | occurrence (conversion: binary) | `checkout-error` | lower is better |
-| `checkout-latency-ms` | numeric, mean | `checkout-latency` | lower is better |
+2. Create the flag `release-new-checkout`: boolean, targeting ON, default rule serves `false`. If you already created it while wiring ToggleStore, reuse it.
 
-### 2. Create the flag
+3. Generate baseline traffic so the metrics have a healthy control sample:
 
-`release-new-checkout`, boolean, default rule **off** (serve `false`), targeting ON. (Reuse the flag if you already created it wiring ToggleStore.)
+   ```bash
+   node scenarios/01-guarded-release/simulate.mjs --phase baseline --minutes 3
+   ```
 
-### 3. Baseline traffic
+4. Start the guarded rollout on the default rule, releasing `true`:
+   - Monitor both metrics from step 1.
+   - Use progressive stages (for example 10% → 25% → 50% → 100%).
+   - Set the regression action to **roll back automatically**, not notify-only.
 
-Give the metrics a healthy control sample:
+5. Run the regressing traffic:
 
-```bash
-node scenarios/01-guarded-release/simulate.mjs --phase baseline --minutes 3
-```
+   ```bash
+   node scenarios/01-guarded-release/simulate.mjs --phase regress --minutes 10 --watch
+   ```
 
-### 4. Start the guarded rollout
+   Contexts served v2 get ~280 ms latency and a ~7% error rate; contexts served v1 stay healthy. `--watch` polls the flag's default rule through the REST API every 20 seconds and stops the simulator after LaunchDarkly rolls the flag back.
 
-Via the `launchdarkly-guarded-rollout` skill or MCP: on the default rule, release `true` with a guarded rollout —
-
-- monitor both metrics above
-- progressive stages (e.g. 10% → 25% → 50% → 100%)
-- regression action: **roll back automatically** (not just notify)
-
-### 5. Ship the regression
-
-The simulator serves honest traffic: contexts that get v2 experience worse latency and a ~7% error rate.
-
-```bash
-node scenarios/01-guarded-release/simulate.mjs --phase regress --minutes 10 --watch
-```
-
-`--watch` polls the flag's default rule via the REST API each cycle and stops when LaunchDarkly has rolled it back.
-
-### 6. Capture evidence
-
-The simulator writes `runs/01-guarded-release.json` (per-variation counts, error rates, latency distributions, rollback detection timestamp). Also screenshot-worthy: the flag's **Monitoring** tab shows the regression chart and the rollback event; the audit log shows LaunchDarkly (not you) made the change.
+6. Capture evidence. The simulator writes `runs/01-guarded-release.json` (per-variation counts, error rates, latency percentiles, rollback detection timestamp). Also record from the UI: the flag's **Monitoring** tab (regression chart, rollback event) and the audit log entry showing LaunchDarkly — not you — made the change.
 
 ## Success criteria
 
-- [ ] Rollout ramped automatically through its stages
-- [ ] LaunchDarkly flagged a regression on at least one metric
-- [ ] The flag was rolled back **by LaunchDarkly**, while the simulator was still running
-- [ ] Time from first regressing event to rollback recorded in the artifact
+- [ ] The rollout ramped through its stages automatically.
+- [ ] LaunchDarkly flagged a regression on at least one metric.
+- [ ] LaunchDarkly rolled the flag back while the simulator was still running.
+- [ ] The artifact records the time from first regressing event to rollback.
 
-## Troubleshooting
+## If it fails
 
-- *No regression detected*: guarded rollouts need a minimum sample per stage — lengthen the run (`--minutes 15`) or raise `--rps`. Events can take ~1–2 min to appear in metric charts.
-- *Guarded rollout option missing*: it's plan-gated; trials include it, converted developer-tier accounts may not. Record as a finding if gated.
-- *Rollback happened but simulator didn't stop*: server SDKs cache flag rules for seconds; the `--watch` poll uses the REST API and may lag the actual rollback by one cycle. The artifact records both timestamps.
+- If no regression is detected: guarded rollouts need a minimum sample per stage. Lengthen the run (`--minutes 15`) or raise `--rps`. Events MAY take 1–2 minutes to appear in metric charts.
+- If the guarded rollout option is missing: the feature is plan-gated. Trials include it; converted developer-tier accounts may not. Record the gate as a finding and skip the scenario.
+- If the rollback happened but the simulator kept running: the `--watch` poll lags the rollback by up to one 20-second cycle, and server SDKs cache flag rules for a few seconds. The artifact records both timestamps; this is expected, not a failure.

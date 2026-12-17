@@ -7,6 +7,7 @@
 - [AGENTS.md](AGENTS.md): agent operating manual — phases, ground rules, scenario catalog, report dimensions
 - [README.md](README.md): human overview
 - [manifest.json](manifest.json): machine-readable map of phases, scenarios, env vars, external links
+- [STYLE.md](STYLE.md): writing standard — RFC 2119 keywords, procedure rules, terminology policy
 - [docs/00-mission.md](docs/00-mission.md): what this evaluation covers and how success is judged
 - [docs/01-account-setup.md](docs/01-account-setup.md): trial signup (human step) and API token creation
 - [docs/02-tooling.md](docs/02-tooling.md): connect the LaunchDarkly MCP server and install official agent skills

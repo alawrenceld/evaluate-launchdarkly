@@ -1,40 +1,44 @@
 # Scenario 03 — Judge scoring & same-turn model escalation
 
-**Claim under test:** AgentControl can hold a quality floor in production — an LLM judge scores every answer, and a sub-threshold answer is rescued by escalating to a stronger config *before the customer sees it*.
+**Claim under test:** AgentControl holds a quality floor in production. An LLM judge scores every answer, and a sub-threshold answer is replaced by escalating to a stronger config before the customer sees it.
 
-**How it works:** a custom judge (`answer-quality`) is attached to the `support-answer` config. The runner invokes the config with `skipJudges: true` so it receives the judge tasks directly, runs the judge inline via `runJudge()`, and when the score is below threshold re-invokes with the `support-answer-escalation` config (frontier model). Both the judge score and the escalation are tracked, so the trends are visible in LaunchDarkly.
-
-To make escalations actually happen, the budget variation gets a deliberately terse prompt, and [`questions.json`](questions.json) includes questions it will answer poorly.
+**Mechanism:** a custom judge (`answer-quality`) is attached to the `support-answer` config. The runner invokes the config with `skipJudges: true`, receives the judge tasks, runs the judge inline with `runJudge()`, and re-invokes the `support-answer-escalation` config (frontier model) when the score is below threshold. Judge scores and escalations are tracked, so both trend in LaunchDarkly. To guarantee escalations occur, the `budget` variation gets a deliberately terse prompt, and [`questions.json`](questions.json) contains questions it answers poorly.
 
 Docs: [Judges](https://launchdarkly.com/docs/home/agentcontrol/judges.md) · [Online evaluations](https://launchdarkly.com/docs/home/agentcontrol/online-evaluations.md) · [Run judges asynchronously](https://launchdarkly.com/docs/sdk/ai/node-js.md#run-judges-asynchronously) · skill: `agentcontrol/online-evals`
 
+## Preconditions
+
+- Scenario 02 complete (the `support-answer` config exists with variations).
+- A provider API key is set.
+- The runner uses the documented judge flow: `config({ skipJudges: true })` → `invoke()` → `judgeTasks` → `runJudge(task, handlers)`. Before you run it, verify these signatures against the [Node AI SDK reference](https://launchdarkly.com/docs/sdk/ai/node-js.md). Repair drift and record the repair.
+
 ## Steps
 
-1. **Enable online evaluations** for the `agent-eval` project (project settings; the `online-evals` skill covers this).
-2. **Create the judge** (skill: `agentcontrol/online-evals` or the UI): a custom judge config `answer-quality` that scores 0–1 on: *"Does the response correctly and completely answer the customer's question using ToggleStore's policies (30-day returns with receipt, free shipping over $50, 7-day price match), and offer escalation when it doesn't know?"* Use a cheap, reliable model for the judge.
-3. **Attach the judge** to the `support-answer` config's variations.
-4. **Create the escalation config** `support-answer-escalation`: single variation, frontier model, full system prompt (copy from [apps/support-agent](../../apps/support-agent/agent.mjs)).
-5. **Degrade the budget path** so the demo has something to catch: edit the `budget` variation's prompt to something terse like *"Answer in 10 words or fewer."* (Runtime config — no deploy. That's the point.)
-6. **Run:**
+1. Enable online evaluations for the `agent-eval` project (project settings; the `agentcontrol/online-evals` skill covers this). Evaluation metrics do not record without it.
+2. Create a custom judge config `answer-quality` that scores 0–1 on: "Does the response correctly and completely answer the customer's question using ToggleStore's policies (30-day returns with receipt, free shipping over $50, 7-day price match), and offer escalation when it doesn't know?" Use a cheap, reliable model for the judge.
+3. Attach the judge to the `support-answer` config's variations.
+4. Create the escalation config `support-answer-escalation`: one variation, frontier model, the full system prompt from [apps/support-agent/agent.mjs](../../apps/support-agent/agent.mjs).
+5. Degrade the `budget` variation so the judge has something to catch: change its prompt to "Answer in 10 words or fewer." This is a runtime config edit — no deploy — which is itself part of the demonstration.
+6. Run:
 
-```bash
-cd scenarios/03-judge-escalation && npm install
-node run.mjs --turns 30 --threshold 0.7
-```
+   ```bash
+   cd scenarios/03-judge-escalation && npm install
+   node run.mjs --turns 30 --threshold 0.7
+   ```
 
-Per turn the runner records: question, first answer + judge score, whether escalation fired, final answer + (optional) re-judge score, and total added latency. Artifact: `runs/03-judge-escalation.json`.
+   Per turn the runner records: question, first answer and judge score, whether escalation fired, final answer and re-judge score, and the latency cost of escalation. Artifact: `runs/03-judge-escalation.json`.
 
-7. **Verify in LaunchDarkly:** judge scores appear under online evaluation metrics for the config; your `judge-escalations` custom events are chartable.
+7. Verify in LaunchDarkly: judge scores appear under the config's online evaluation metrics, and the `judge-escalation` custom events are chartable.
 
 ## Success criteria
 
-- [ ] Judge scores recorded in LaunchDarkly for live traffic
-- [ ] At least some low-scoring answers detected (if none, the degraded prompt isn't degraded enough — that's a knob, not a failure)
-- [ ] Escalated answers re-judge meaningfully higher than their originals
-- [ ] Artifact shows the rescue rate and the latency cost of escalation
+- [ ] Judge scores recorded in LaunchDarkly for live traffic.
+- [ ] At least one answer scored below threshold and triggered escalation.
+- [ ] Escalated answers re-judged higher than their originals.
+- [ ] The artifact shows the escalation rate and the added latency per escalation.
 
-## Troubleshooting
+## If it fails
 
-- Judge API surface: this runner uses `config({ skipJudges: true })` → `invoke()` → `judgeTasks` → `runJudge(task, handlers)` per the Node AI SDK docs. If signatures have drifted, consult the [SDK reference](https://launchdarkly.com/docs/sdk/ai/node-js.md) and [examples](https://github.com/launchdarkly/js-ai-sdk/tree/main/examples), repair, and log the repair.
-- Judge metrics not appearing: online evaluations must be enabled at the project level, and the SDK version must support them.
-- An alternative production pattern is LaunchDarkly-side **adaptive triggers** acting on judge metrics (changing targeting when quality drops). This scenario demonstrates the in-turn SDK pattern; note the trigger pattern in the report as the fleet-level complement.
+- If no escalations fire: the degraded prompt is not degraded enough. Make step 5 harsher or raise `--threshold`. This is a tuning knob, not a failure.
+- If judge metrics never appear: confirm online evaluations are enabled (step 1) and the SDK version supports them; otherwise record a finding.
+- Note for the report: this scenario demonstrates the in-turn SDK escalation pattern. LaunchDarkly-side adaptive triggers acting on judge metrics are the fleet-level complement; record them as not exercised unless you test them.

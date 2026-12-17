@@ -1,30 +1,32 @@
 # ToggleStore — the flag-wiring exercise
 
-A tiny storefront (Express, one file). It currently decides everything with **hardcoded constants** in [`features.mjs`](features.mjs). Your task, agent: wire it to LaunchDarkly.
+A small storefront (Express, one file). It decides everything with hardcoded constants in [`features.mjs`](features.mjs). Your task, agent: wire it to LaunchDarkly.
 
-This is intentionally left undone. Integrating the SDK — finding the docs, installing the package, initializing the client, replacing the constants with flag evaluations, passing a context — *is the exercise*, and how it goes is evidence for the report.
+The wiring is left undone on purpose. Finding the docs, installing the SDK, initializing the client, replacing constants with flag evaluations, and passing a context is the exercise, and how it goes is evidence for the report.
 
-## The task
+## Task
 
-1. Confirm the current Node server SDK setup against <https://launchdarkly.com/docs/sdk/server-side/node-js.md> (package: `@launchdarkly/node-server-sdk` at time of writing).
-2. Create these flags in the `agent-eval` project (use the `launchdarkly-flag-create` skill or MCP):
-   - `release-new-checkout` — boolean, default off. Gates checkout v2.
-   - `store-banner` — string: `"none" | "holiday" | "clearance"`, default `"none"`.
-3. Replace `features.mjs`'s constants with live evaluations: initialize the SDK once with `LD_SDK_KEY`, build a user context from the request (`user-<id>` query param, default `anonymous`), and evaluate both flags per request.
-4. Run it and prove it:
+1. Verify the current Node server SDK setup against <https://launchdarkly.com/docs/sdk/server-side/node-js.md>. Package at time of writing: `@launchdarkly/node-server-sdk`.
+2. Create these flags in the `agent-eval` project (skill: `launchdarkly-flag-create`, or MCP):
+   - `release-new-checkout` — boolean, default rule serves `false`. Gates checkout v2.
+   - `store-banner` — string: `"none" | "holiday" | "clearance"`, default rule serves `"none"`.
+3. Rewrite `features.mjs`: initialize the SDK once with `LD_SDK_KEY`, build a user context from the request (`user` query param, default `anonymous`), and evaluate both flags per request. Keep the exported function signatures unchanged.
+4. Run it and prove runtime control:
 
-```bash
-cd apps/togglestore && npm install && node server.mjs
-# in another shell:
-curl -s localhost:3000/api/storefront?user=user-1 | jq
-# flip release-new-checkout ON in the LD UI or via MCP, then re-request — no restart:
-curl -s localhost:3000/api/storefront?user=user-1 | jq
-```
+   ```bash
+   cd apps/togglestore && npm install && node server.mjs
+   ```
 
-**Done when:** flipping the flag in LaunchDarkly changes the API response within seconds, with the server untouched. Record the timestamp of the first live evaluation — that's the end of the time-to-first-value clock.
+   ```bash
+   curl -s "localhost:3000/api/storefront?user=user-1" | jq
+   ```
+
+   Turn `release-new-checkout` ON (UI or MCP), then repeat the request without restarting the server.
+
+**Done when:** a flag change in LaunchDarkly changes the API response within seconds, with the server untouched. Record the timestamp of the first live flag evaluation — it ends the time-to-first-value clock.
 
 ## Endpoints
 
 - `GET /` — storefront HTML (renders checkout version + banner)
 - `GET /api/storefront?user=<key>` — JSON: `{ user, checkoutVersion, banner }`
-- `POST /api/checkout?user=<key>` — simulated checkout; scenario 01's simulator uses the same flag, not this endpoint
+- `POST /api/checkout?user=<key>` — simulated checkout. Scenario 01's simulator evaluates the same flag directly; it does not call this endpoint.
